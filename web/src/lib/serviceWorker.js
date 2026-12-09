@@ -155,13 +155,15 @@ export async function isBookCached(bookId, sizeBytes) {
 
 // Check online status
 export function isOnline() {
-  return navigator.onLine;
+  return typeof window.__thinkreadNativeOnline === 'boolean'
+    ? window.__thinkreadNativeOnline
+    : navigator.onLine;
 }
 
 // Listen for online/offline events
 export function onOnlineStatusChange(callback) {
-  const handleOnline = () => callback(true);
-  const handleOffline = () => callback(false);
+  const handleOnline = () => callback(isOnline());
+  const handleOffline = () => callback(isOnline());
 
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);

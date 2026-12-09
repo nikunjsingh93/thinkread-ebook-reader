@@ -515,8 +515,8 @@ export default function App() {
 
   // Authentication functions
   const checkAuthStatus = async () => {
-    const offline = !navigator.onLine;
-    console.log('[Auth] Checking status, navigator.onLine:', navigator.onLine);
+    const offline = !isOnline();
+    console.log('[Auth] Checking status, online:', !offline);
 
     // If we have a local user and we're definitely offline, just skip the network check
     // but mark auth as loaded so we show the library.

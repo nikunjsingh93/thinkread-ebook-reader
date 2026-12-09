@@ -5,6 +5,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +29,9 @@ public class LauncherActivity extends Activity {
 
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private Boolean lastOnline;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +55,11 @@ public class LauncherActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url.startsWith(HOME_URL)) publishNetworkState(true);
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("https".equals(uri.getScheme()) && HOME_HOST.equals(uri.getHost())) return false;
@@ -58,6 +69,17 @@ public class LauncherActivity extends Activity {
                 return true;
             }
         });
+
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { publishNetworkState(false); }
+            @Override public void onLost(Network network) { publishNetworkState(false); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                publishNetworkState(false);
+            }
+        };
+        connectivityManager.registerDefaultNetworkCallback(networkCallback);
+        publishNetworkState(false);
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -78,6 +100,22 @@ public class LauncherActivity extends Activity {
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(HOME_URL);
         }
+    }
+
+    private void publishNetworkState(boolean force) {
+        if (connectivityManager == null) return;
+        Network active = connectivityManager.getActiveNetwork();
+        NetworkCapabilities capabilities = active == null ? null : connectivityManager.getNetworkCapabilities(active);
+        boolean online = capabilities != null &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        runOnUiThread(() -> {
+            if (!force && lastOnline != null && lastOnline == online) return;
+            lastOnline = online;
+            if (webView != null) {
+                webView.evaluateJavascript("window.__thinkreadNativeOnline=" + online +
+                        ";window.dispatchEvent(new Event('" + (online ? "online" : "offline") + "'));", null);
+            }
+        });
     }
 
     private void hideSystemBars() {
@@ -127,6 +165,9 @@ public class LauncherActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (connectivityManager != null && networkCallback != null) {
+            connectivityManager.unregisterNetworkCallback(networkCallback);
+        }
         if (fileChooserCallback != null) fileChooserCallback.onReceiveValue(null);
         if (webView != null) {
             webView.destroy();
