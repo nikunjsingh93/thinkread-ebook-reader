@@ -7,6 +7,11 @@ A dead‑simple self‑hosted EPUB library + reader:
 - **Upload and use custom fonts** (TTF, OTF, WOFF, WOFF2)
 - Remembers your **last position** per book
 - Install as **PWA** (Progressive Web App)
+- Install the dedicated full-screen [Android app](android/README.md)
+
+## Android app
+
+The Android project in [`android/`](android/) wraps the hosted ThinkRead site in its own WebView, with no Chrome toolbar or system bars. It uses the PWA's service worker for offline reading. Sign in online and cache books inside the Android app; its storage is separate from Chrome's. See the [Android build and signing instructions](android/README.md) for the APK and update process.
 
 ## Screenshots
 

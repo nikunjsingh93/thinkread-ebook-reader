@@ -80,3 +80,11 @@ web/android/
 web/ios/
 *.apk
 *.aab
+*.idsig
+android/android.keystore
+android/.signing-password
+android/app-release-signed.apk
+android/app-release-bundle.aab
+android/.jdk17/
+android/.gradle/
+android/local.properties

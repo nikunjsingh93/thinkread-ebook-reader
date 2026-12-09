@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def signingKey = rootProject.file('android.keystore')
+def signingPasswordFile = rootProject.file('.signing-password')
+def hasSigningKey = signingKey.exists() && signingPasswordFile.exists()
+
+android {
+    namespace 'org.duckdns.nikunjserver.thinkread'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'org.duckdns.nikunjserver.thinkread'
+        minSdk 24
+        targetSdk 36
+        versionCode 2
+        versionName '1.0.1'
+    }
+
+    signingConfigs {
+        release {
+            if (hasSigningKey) {
+                storeFile signingKey
+                storePassword signingPasswordFile.text.trim()
+                keyAlias 'thinkread'
+                keyPassword signingPasswordFile.text.trim()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasSigningKey) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
